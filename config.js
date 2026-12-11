@@ -9,7 +9,7 @@
  *   Leave API_BASE_URL as "" to automatically use http://127.0.0.1:5000.
  */
 window.CREATORVAULT_CONFIG = {
-  API_BASE_URL: "",
+  API_BASE_URL: "https://creatorvault-downloader.onrender.com",
   LOCAL_FALLBACK_URL: "http://127.0.0.1:5000",
   HEALTH_TIMEOUT_MS: 12000,
   HEALTH_POLL_INTERVAL_MS: 8000,
