@@ -256,6 +256,17 @@ def get_ffmpeg_path() -> str:
         return None
 
 
+def get_deno_path() -> str:
+    sys_deno = shutil.which("deno")
+    if sys_deno:
+        return sys_deno
+    try:
+        import deno
+        return deno.find_deno_bin()
+    except Exception:
+        return None
+
+
 def clean_safe_ascii_filename(title: str, ext: str = "mp4", prefix: str = "") -> str:
     safe = re.sub(r"[^a-zA-Z0-9_\-\. ]", "", title or "creator_video")
     safe = safe.strip()[:70].strip() or "video"
@@ -411,17 +422,20 @@ def build_base_ydl_opts():
     opts = {
         "quiet": True,
         "no_warnings": True,
-        "socket_timeout": 20,
-        "retries": 2,
+        "socket_timeout": 10,
+        "retries": 1,
     }
+    deno_bin = get_deno_path()
+    if deno_bin:
+        opts["js_runtimes"] = {"deno": {"path": deno_bin}}
     if COOKIES_PATH and os.path.exists(COOKIES_PATH):
         opts["cookiefile"] = COOKIES_PATH
     return opts
 
 
 def extract_info_with_fallback(base_opts: dict, url: str, download: bool = False):
-    """Try default yt-dlp extraction, then fallback YouTube player clients for cloud IPs."""
-    attempts = [None, ["android_vr", "ios", "tv", "mweb", "web"], ["ios", "android_vr"]]
+    """Try default yt-dlp extraction (with deno), then fast android_vr fallback."""
+    attempts = [None, ["android_vr", "ios"], ["android_vr"]]
     last_exc = None
     for clients in attempts:
         opts = dict(base_opts)
@@ -438,7 +452,7 @@ def extract_info_with_fallback(base_opts: dict, url: str, download: bool = False
         except Exception as exc:
             last_exc = exc
             msg = str(exc)
-            if "player response" in msg or "Sign in" in msg or "403" in msg or "bot" in msg.lower():
+            if "player response" in msg or "Sign in" in msg or "403" in msg or "timed out" in msg.lower() or "bot" in msg.lower():
                 logger.info("Retrying extraction for %s with fallback client %s", url, clients)
                 continue
             raise
@@ -585,6 +599,7 @@ def health():
         "status": "online",
         "engine": "CreatorVault Flask + yt-dlp",
         "ffmpeg_available": bool(ffmpeg_bin),
+        "deno_available": bool(get_deno_path()),
         "auto_cleanup": AUTO_CLEANUP,
         "active_jobs": active_count,
         "limits": {

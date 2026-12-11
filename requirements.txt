@@ -1,6 +1,7 @@
 Flask>=3.0.0
 flask-cors>=5.0.0
 yt-dlp[default,curl-cffi]>=2026.1.1
+deno>=2.0.0
 imageio-ffmpeg>=0.5.1
 gunicorn>=22.0.0
 Werkzeug>=3.0.0
