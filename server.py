@@ -96,17 +96,21 @@ if not COOKIES_PATH and os.environ.get("YT_COOKIES_B64"):
 def parse_allowed_origins():
     raw = os.environ.get("ALLOWED_ORIGINS", "").strip()
     if raw:
-        return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
-    # Safe defaults for local dev + allow wildcard only if explicitly enabled
-    if os.environ.get("ALLOW_ALL_ORIGINS", "false").lower() == "true":
+        origins = [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+    elif os.environ.get("ALLOW_ALL_ORIGINS", "false").lower() == "true":
         return "*"
-    return [
-        "http://127.0.0.1:5000",
-        "http://localhost:5000",
-        "http://127.0.0.1:8788",
-        "http://localhost:8788",
-        "null",
-    ]
+    else:
+        origins = [
+            "http://127.0.0.1:5000",
+            "http://localhost:5000",
+            "http://127.0.0.1:8788",
+            "http://localhost:8788",
+            "null",
+        ]
+    render_url = (os.environ.get("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
+    if render_url and origins != "*" and render_url not in origins:
+        origins.append(render_url)
+    return origins
 
 
 ALLOWED_ORIGINS = parse_allowed_origins()
@@ -409,14 +413,36 @@ def build_base_ydl_opts():
         "no_warnings": True,
         "socket_timeout": 20,
         "retries": 2,
-        "user_agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
-        ),
     }
     if COOKIES_PATH and os.path.exists(COOKIES_PATH):
         opts["cookiefile"] = COOKIES_PATH
     return opts
+
+
+def extract_info_with_fallback(base_opts: dict, url: str, download: bool = False):
+    """Try default yt-dlp extraction, then fallback YouTube player clients for cloud IPs."""
+    attempts = [None, ["android_vr", "ios", "tv", "mweb", "web"], ["ios", "android_vr"]]
+    last_exc = None
+    for clients in attempts:
+        opts = dict(base_opts)
+        if clients is not None:
+            existing = dict(opts.get("extractor_args") or {})
+            yt_args = dict(existing.get("youtube") or {})
+            yt_args["player_client"] = clients
+            existing["youtube"] = yt_args
+            opts["extractor_args"] = existing
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=download)
+                return info, ydl
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc)
+            if "player response" in msg or "Sign in" in msg or "403" in msg or "bot" in msg.lower():
+                logger.info("Retrying extraction for %s with fallback client %s", url, clients)
+                continue
+            raise
+    raise last_exc
 
 
 def run_background_download(job_id: str, url: str, quality: str, playlist_name=None, item_index=None):
@@ -475,55 +501,53 @@ def run_background_download(job_id: str, url: str, quality: str, playlist_name=N
             update_job(job_id, status="starting", stage="Checking media metadata & limits...")
             info_opts = build_base_ydl_opts()
             info_opts.update({"skip_download": True, "noplaylist": True})
-            with yt_dlp.YoutubeDL(info_opts) as probe_ydl:
-                meta = probe_ydl.extract_info(url, download=False)
-                if not meta:
-                    raise ValueError("Unable to inspect media metadata.")
-                duration = meta.get("duration") or 0
-                if duration and duration > MAX_DURATION_SECONDS:
-                    max_mins = MAX_DURATION_SECONDS // 60
-                    raise ValueError(f"Video exceeds the maximum allowed duration ({max_mins} minutes).")
+            meta, _ = extract_info_with_fallback(info_opts, url, download=False)
+            if not meta:
+                raise ValueError("Unable to inspect media metadata.")
+            duration = meta.get("duration") or 0
+            if duration and duration > MAX_DURATION_SECONDS:
+                max_mins = MAX_DURATION_SECONDS // 60
+                raise ValueError(f"Video exceeds the maximum allowed duration ({max_mins} minutes).")
 
             update_job(job_id, status="starting", stage="Contacting platform & downloading streams...")
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(url, download=True)
-                raw_title = info.get("title") or "creator_video"
-                ext = "mp3" if quality == "audio" else "mp4"
+            info, ydl = extract_info_with_fallback(ydl_opts, url, download=True)
+            raw_title = info.get("title") or "creator_video"
+            ext = "mp3" if quality == "audio" else "mp4"
 
-                matches = glob.glob(os.path.join(target_dir, f"{job_id}_*"))
-                if not matches:
-                    prep = ydl.prepare_filename(info)
-                    base, _ = os.path.splitext(prep)
-                    matches = glob.glob(f"{base}*")
+            matches = glob.glob(os.path.join(target_dir, f"{job_id}_*"))
+            if not matches:
+                prep = ydl.prepare_filename(info)
+                base, _ = os.path.splitext(prep)
+                matches = glob.glob(f"{base}*")
 
-                if not matches:
-                    raise FileNotFoundError("Downloaded media file could not be found on disk.")
+            if not matches:
+                raise FileNotFoundError("Downloaded media file could not be found on disk.")
 
-                matches.sort(key=os.path.getmtime, reverse=True)
-                final_path = matches[0]
+            matches.sort(key=os.path.getmtime, reverse=True)
+            final_path = matches[0]
 
-                max_bytes = MAX_FILESIZE_MB * 1024 * 1024
-                if os.path.getsize(final_path) > max_bytes:
-                    safe_remove_path(final_path)
-                    raise ValueError(f"File exceeds the {MAX_FILESIZE_MB} MB download limit.")
+            max_bytes = MAX_FILESIZE_MB * 1024 * 1024
+            if os.path.getsize(final_path) > max_bytes:
+                safe_remove_path(final_path)
+                raise ValueError(f"File exceeds the {MAX_FILESIZE_MB} MB download limit.")
 
-                prefix = f"{int(item_index):02d} - " if item_index is not None else ""
-                safe_name = clean_safe_ascii_filename(raw_title, ext, prefix=prefix)
-                update_job(
-                    job_id,
-                    status="completed",
-                    percent=100,
-                    stage="Completed! Ready to save.",
-                    file_path=final_path,
-                    filename=safe_name,
-                    raw_title=raw_title,
-                    title=raw_title,
-                    thumbnail=info.get("thumbnail") or "",
-                    uploader=info.get("uploader") or info.get("channel") or "@Creator",
-                    duration=info.get("duration_string") or "00:00",
-                    platform=info.get("extractor_key") or "Video",
-                )
-                logger.info("Job %s completed: %s", job_id, safe_name)
+            prefix = f"{int(item_index):02d} - " if item_index is not None else ""
+            safe_name = clean_safe_ascii_filename(raw_title, ext, prefix=prefix)
+            update_job(
+                job_id,
+                status="completed",
+                percent=100,
+                stage="Completed! Ready to save.",
+                file_path=final_path,
+                filename=safe_name,
+                raw_title=raw_title,
+                title=raw_title,
+                thumbnail=info.get("thumbnail") or "",
+                uploader=info.get("uploader") or info.get("channel") or "@Creator",
+                duration=info.get("duration_string") or "00:00",
+                platform=info.get("extractor_key") or "Video",
+            )
+            logger.info("Job %s completed: %s", job_id, safe_name)
         except Exception as exc:
             logger.error("Job %s failed: %s", job_id, exc)
             for leftover in glob.glob(os.path.join(target_dir, f"{job_id}_*")):
@@ -583,24 +607,23 @@ def video_info():
     ydl_opts.update({"skip_download": True, "noplaylist": True})
 
     try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-            if not info:
-                return jsonify({"error": "Could not inspect this video URL."}), 404
-            formats = info.get("formats") or []
-            resolutions = sorted(
-                {f"{f.get('height')}p" for f in formats if f.get("height")},
-                key=lambda x: int(x.replace("p", "")),
-                reverse=True,
-            )
-            return jsonify({
-                "title": info.get("title") or "Untitled Creator Video",
-                "uploader": info.get("uploader") or info.get("channel") or "@Creator",
-                "thumbnail": info.get("thumbnail") or "",
-                "duration": info.get("duration_string") or "00:00",
-                "platform": info.get("extractor_key") or "Video",
-                "available_resolutions": resolutions[:6],
-            })
+        info, _ = extract_info_with_fallback(ydl_opts, url, download=False)
+        if not info:
+            return jsonify({"error": "Could not inspect this video URL."}), 404
+        formats = info.get("formats") or []
+        resolutions = sorted(
+            {f"{f.get('height')}p" for f in formats if f.get("height")},
+            key=lambda x: int(x.replace("p", "")),
+            reverse=True,
+        )
+        return jsonify({
+            "title": info.get("title") or "Untitled Creator Video",
+            "uploader": info.get("uploader") or info.get("channel") or "@Creator",
+            "thumbnail": info.get("thumbnail") or "",
+            "duration": info.get("duration_string") or "00:00",
+            "platform": info.get("extractor_key") or "Video",
+            "available_resolutions": resolutions[:6],
+        })
     except Exception as exc:
         logger.warning("/info failed for %s: %s", url, exc)
         return jsonify({"error": sanitize_error_message(exc)}), 500
