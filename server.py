@@ -418,27 +418,49 @@ def make_progress_hook(job_id: str):
     return hook
 
 
-def build_base_ydl_opts():
+def build_base_ydl_opts(use_js_runtime: bool = False):
     opts = {
         "quiet": True,
         "no_warnings": True,
         "socket_timeout": 10,
         "retries": 1,
     }
-    deno_bin = get_deno_path()
-    if deno_bin:
-        opts["js_runtimes"] = {"deno": {"path": deno_bin}}
+    if use_js_runtime:
+        deno_bin = get_deno_path()
+        if deno_bin:
+            opts["js_runtimes"] = {"deno": {"path": deno_bin}}
+    else:
+        opts["js_runtimes"] = {}
     if COOKIES_PATH and os.path.exists(COOKIES_PATH):
         opts["cookiefile"] = COOKIES_PATH
     return opts
 
 
 def extract_info_with_fallback(base_opts: dict, url: str, download: bool = False):
-    """Try default yt-dlp extraction (with deno), then fast android_vr fallback."""
-    attempts = [None, ["android_vr", "ios"], ["android_vr"]]
+    """Use fast JS-free YouTube clients first in production to avoid 0.1-CPU timeouts."""
+    if IS_PRODUCTION:
+        attempts = [
+            (["android_sdkless", "tv_embedded"], False),
+            (["android_vr"], False),
+            (None, True),
+        ]
+    else:
+        attempts = [
+            (None, True),
+            (["android_sdkless", "tv_embedded"], False),
+            (["android_vr"], False),
+        ]
+
     last_exc = None
-    for clients in attempts:
+    for clients, use_js in attempts:
         opts = dict(base_opts)
+        if use_js:
+            deno_bin = get_deno_path()
+            if deno_bin:
+                opts["js_runtimes"] = {"deno": {"path": deno_bin}}
+        else:
+            opts["js_runtimes"] = {}
+
         if clients is not None:
             existing = dict(opts.get("extractor_args") or {})
             yt_args = dict(existing.get("youtube") or {})
@@ -452,8 +474,8 @@ def extract_info_with_fallback(base_opts: dict, url: str, download: bool = False
         except Exception as exc:
             last_exc = exc
             msg = str(exc)
-            if "player response" in msg or "Sign in" in msg or "403" in msg or "timed out" in msg.lower() or "bot" in msg.lower():
-                logger.info("Retrying extraction for %s with fallback client %s", url, clients)
+            if any(k in msg.lower() for k in ("player response", "sign in", "403", "timed out", "bot", "requested format", "reload")):
+                logger.info("Retrying extraction for %s with next client %s", url, clients)
                 continue
             raise
     raise last_exc
