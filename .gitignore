@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+cookies.txt
+*cookies*.txt
+
+# Downloaded & Temporary Media
+CreatorVault_Downloads/
+downloads/
+*.mp4
+*.mp3
+*.m4a
+*.webm
+*.mkv
+*.part
+*.ytdl
+
+# Logs & OS Files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreatorVault — Social Media Video Downloader</title>
+  <!-- Central Backend API Configuration -->
+  <script src="./config.js"></script>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            vscode: {
+              bg: '#0d1117',
+              surface: '#161b22',
+              elevated: '#1c2128',
+              border: '#30363d',
+              accent: '#6366f1',
+              cyan: '#22d3ee'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbars for VS Code developer aesthetic */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0d1117;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #30363d;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #484f58;
+    }
+  </style>
+</head>
+
+<body
+  class="bg-[#0d1117] text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Top Developer Navigation & Live Engine Status Bar -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-[#161b22]/90 border-b border-[#30363d]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 min-h-[4rem] py-2 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20 shrink-0">
+          <!-- Archive Box SVG -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base sm:text-lg tracking-tight text-white leading-none">CreatorVault</span>
+            <span
+              class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">v2.0</span>
+          </div>
+          <span class="text-[11px] font-medium text-cyan-400 tracking-wide block mt-0.5">Personal Media Archiver</span>
+        </div>
+      </div>
+
+      <!-- Right Controls: Compact Engine Pill & Settings -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <!-- Live Backend Status Pill -->
+        <button type="button" id="engineStatusPill" title="Engine status (click to reconnect)"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20">
+          <span id="engineStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="engineStatusLabel">Connecting...</span>
+        </button>
+
+        <!-- Hidden legacy triggers kept for modal compatibility -->
+        <button type="button" id="manualReconnectBtn" class="hidden" aria-hidden="true">
+          <svg id="reconnectIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24"></svg>
+        </button>
+        <button type="button" id="openSetupModalBtn" class="hidden" aria-hidden="true"></button>
+
+        <!-- Backend URL Settings Popover Trigger -->
+        <div class="relative">
+          <button type="button" id="settingsPopoverBtn" aria-label="Backend Endpoint Settings"
+            title="Configure Backend URL"
+            class="w-9 h-9 rounded-xl flex items-center justify-center bg-[#1c2128] hover:bg-[#262c36] text-slate-300 border border-[#30363d] transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+
+          <!-- Settings Popover -->
+          <div id="settingsPopover"
+            class="hidden absolute right-0 mt-2 w-80 rounded-2xl bg-[#161b22] border border-[#30363d] shadow-2xl p-4 z-40 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Local Engine Endpoint</span>
+              <span id="popoverPingTime" class="text-[11px] font-mono text-slate-400">Auto-ping: 4s</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              CreatorVault automatically pings <code class="text-slate-200">/health</code> every 4 seconds to detect
+              your local Python engine.
+            </p>
+            <div class="space-y-2">
+              <label for="backendUrlInput" class="block text-[11px] font-medium text-slate-300">Server Base URL</label>
+              <input type="url" id="backendUrlInput" value="http://127.0.0.1:5000"
+                class="w-full px-3 py-2 rounded-xl bg-[#0d1117] border border-[#30363d] text-xs font-mono text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button type="button" id="resetDefaultUrlBtn"
+                class="px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-[#1c2128] transition">
+                Reset Default
+              </button>
+              <button type="button" id="saveBackendUrlBtn"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+                Save & Ping
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toastContainer"
+    class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+
+    <!-- Hero Header -->
+    <section class="text-center max-w-2xl mx-auto space-y-2">
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+        1-Click Social Video Downloader
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-400">
+        Paste any YouTube, Instagram, X, TikTok, or Facebook link and download directly in full quality.
+      </p>
+    </section>
+
+    <!-- Offline / Waking Helper Banner (Shown only when Backend is unreachable) -->
+    <section id="offlineBanner"
+      class="hidden rounded-2xl bg-gradient-to-r from-amber-500/10 via-[#161b22] to-indigo-500/10 border border-amber-500/30 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+        <p id="offlineBannerText" class="text-xs sm:text-sm text-amber-200">
+          <strong>Connecting to video engine...</strong> Please wait a moment while the server wakes up.
+        </p>
+      </div>
+      <button type="button" id="bannerSetupBtn"
+        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition whitespace-nowrap shrink-0">
+        Connection Help
+      </button>
+    </section>
+
+    <!-- Main Archiver Card -->
+    <section class="bg-[#161b22] rounded-2xl border border-[#30363d] shadow-2xl p-5 sm:p-8 space-y-6">
+
+      <!-- Supported Platforms & Auto-Detection Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#30363d]">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          Platform Detector:
+        </span>
+        <div id="platformBadges" class="flex flex-wrap items-center gap-2">
+          <span data-platform="youtube"
+            class="platform-badge px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0d1117] text-slate-400 border border-[#30363d] transition-all">
+            YouTube
+          </span>
+          <span data-platform="instagram"
+            class="platform-badge px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0d1117] text-slate-400 border border-[#30363d] transition-all">
+            Instagram
+          </span>
+          <span data-platform="twitter"
+            class="platform-badge px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0d1117] text-slate-400 border border-[#30363d] transition-all">
+            X / Twitter
+          </span>
+          <span data-platform="tiktok"
+            class="platform-badge px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0d1117] text-slate-400 border border-[#30363d] transition-all">
+            TikTok
+          </span>
+          <span data-platform="facebook"
+            class="platform-badge px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0d1117] text-slate-400 border border-[#30363d] transition-all">
+            Facebook
+          </span>
+          <span data-platform="generic"
+            class="platform-badge px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0d1117] text-slate-400 border border-[#30363d] transition-all">
+            Generic
+          </span>
+        </div>
+      </div>
+
+      <!-- Download Mode Toggle + URL Input Bar -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="videoUrlInput" class="text-sm font-semibold text-slate-200">
+              Mode:
+            </label>
+            <div
+              class="inline-flex flex-wrap rounded-xl bg-[#0d1117] border border-[#30363d] p-0.5 text-xs font-semibold gap-0.5">
+              <button type="button" id="modeSingleBtn"
+                class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition">
+                Single Video
+              </button>
+              <button type="button" id="modePlaylistAutoBtn"
+                class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">
+                Whole Playlist (Auto)
+              </button>
+              <button type="button" id="modePlaylistSelectBtn"
+                class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">
+                Select Playlist Videos
+              </button>
+            </div>
+          </div>
+          <span id="detectedPlatformText" class="text-xs font-mono text-cyan-400">Waiting for URL...</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+              </svg>
+            </div>
+            <input type="url" id="videoUrlInput" placeholder="Paste any video or playlist link here..."
+              class="w-full pl-10 pr-40 py-3.5 rounded-xl bg-[#0d1117] border border-[#30363d] text-sm font-mono text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition" />
+            <div class="absolute inset-y-0 right-1.5 flex items-center gap-1">
+              <button type="button" id="clearUrlBtn" title="Clear URL"
+                class="hidden px-2 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white transition">
+                ✕
+              </button>
+              <button type="button" id="pasteLinkBtn" title="Paste link from clipboard and immediately start download"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1c2128] hover:bg-[#262c36] text-cyan-300 border border-[#30363d] transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                <span>Paste &amp; Download</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" id="directDownloadBtn"
+            class="px-6 py-3.5 rounded-xl font-semibold text-sm text-white bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span id="directDownloadBtnLabel">Download</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Format & Quality Selector Cards -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-semibold text-slate-200">Archive Format &amp; Resolution</span>
+          <span class="text-xs font-mono text-slate-400">Auto-fallback to single-file MP4 if FFmpeg is absent</span>
+        </div>
+
+        <div id="qualityGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- 1080p Full HD (MP4) -->
+          <button type="button" data-quality="1080p" data-label="1080p Full HD (MP4)" data-ext="mp4"
+            class="quality-card active text-left p-4 rounded-xl border-2 border-indigo-500 bg-indigo-500/10 transition relative">
+            <div class="flex items-center justify-between mb-1.5">
+              <span
+                class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500 text-white">Default</span>
+              <span
+                class="w-4 h-4 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px] check-badge">✓</span>
+            </div>
+            <div class="font-bold text-sm text-white">1080p Full HD (MP4)</div>
+            <div class="text-xs text-slate-400 mt-1">H.264 / MP4 • High Bitrate</div>
+            <div class="mt-3 pt-2 border-t border-[#30363d] text-[11px] font-mono text-cyan-400">
+              format: ≤1080p mp4
+            </div>
+          </button>
+
+          <!-- 720p HD (MP4) -->
+          <button type="button" data-quality="720p" data-label="720p HD (MP4)" data-ext="mp4"
+            class="quality-card text-left p-4 rounded-xl border-2 border-[#30363d] hover:border-slate-500 bg-[#0d1117] transition relative">
+            <div class="flex items-center justify-between mb-1.5">
+              <span
+                class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-[#1c2128] text-slate-300">Fast</span>
+              <span
+                class="w-4 h-4 rounded-full border border-slate-600 flex items-center justify-center text-[10px] text-transparent check-badge">✓</span>
+            </div>
+            <div class="font-bold text-sm text-white">720p HD (MP4)</div>
+            <div class="text-xs text-slate-400 mt-1">Balanced Size • Universal</div>
+            <div class="mt-3 pt-2 border-t border-[#30363d] text-[11px] font-mono text-slate-400">
+              format: ≤720p mp4
+            </div>
+          </button>
+
+          <!-- Best Available / 4K -->
+          <button type="button" data-quality="4k" data-label="Best Available / 4K" data-ext="mp4"
+            class="quality-card text-left p-4 rounded-xl border-2 border-[#30363d] hover:border-slate-500 bg-[#0d1117] transition relative">
+            <div class="flex items-center justify-between mb-1.5">
+              <span
+                class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300">Master</span>
+              <span
+                class="w-4 h-4 rounded-full border border-slate-600 flex items-center justify-center text-[10px] text-transparent check-badge">✓</span>
+            </div>
+            <div class="font-bold text-sm text-white">Best Available / 4K</div>
+            <div class="text-xs text-slate-400 mt-1">Highest Source Stream</div>
+            <div class="mt-3 pt-2 border-t border-[#30363d] text-[11px] font-mono text-slate-400">
+              format: bestvideo+audio
+            </div>
+          </button>
+
+          <!-- Audio Only (MP3 / M4A) -->
+          <button type="button" data-quality="audio" data-label="Audio Only (MP3 / M4A)" data-ext="mp3"
+            class="quality-card text-left p-4 rounded-xl border-2 border-[#30363d] hover:border-slate-500 bg-[#0d1117] transition relative">
+            <div class="flex items-center justify-between mb-1.5">
+              <span
+                class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-purple-500/15 text-purple-300">Audio</span>
+              <span
+                class="w-4 h-4 rounded-full border border-slate-600 flex items-center justify-center text-[10px] text-transparent check-badge">✓</span>
+            </div>
+            <div class="font-bold text-sm text-white">Audio Only (MP3 / M4A)</div>
+            <div class="text-xs text-slate-400 mt-1">Podcast / Voiceover Track</div>
+            <div class="mt-3 pt-2 border-t border-[#30363d] text-[11px] font-mono text-slate-400">
+              format: bestaudio
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Video Metadata & Download Progress Card (Auto-shown on paste or download) -->
+      <div id="videoPreviewCard" class="hidden pt-2 border-t border-[#30363d] space-y-4">
+        <div class="flex flex-col md:flex-row gap-5 bg-[#0d1117] p-4 rounded-2xl border border-[#30363d]">
+          <!-- Video Thumbnail -->
+          <div
+            class="relative w-full md:w-64 aspect-video rounded-xl overflow-hidden bg-[#1c2128] shrink-0 border border-[#30363d]">
+            <img id="metaThumbnail" src="https://placehold.co/640x360/161b22/94a3b8?text=Video+Preview"
+              alt="Video thumbnail" onerror="this.src='https://placehold.co/640x360/161b22/94a3b8?text=Creator+Video'"
+              class="w-full h-full object-cover" />
+            <span id="metaDuration"
+              class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/85 text-white text-xs font-mono">
+              00:00
+            </span>
+            <span id="metaPlatformTag"
+              class="absolute top-2 left-2 px-2.5 py-0.5 rounded-md bg-indigo-600 text-white text-xs font-semibold shadow">
+              YouTube
+            </span>
+          </div>
+
+          <!-- Metadata Details & Download Action -->
+          <div class="flex-1 flex flex-col justify-between space-y-4 min-w-0">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span id="metaUploader" class="font-semibold text-cyan-400">@CreatorChannel</span>
+                <span class="text-slate-600">•</span>
+                <span id="metaSourceBadge"
+                  class="font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  Live Metadata
+                </span>
+              </div>
+              <h3 id="metaTitle" class="font-bold text-base sm:text-lg text-white leading-snug line-clamp-2">
+                Video Title
+              </h3>
+              <p id="metaFormatsSummary" class="text-xs font-mono text-slate-400 truncate">
+                Available formats: MP4 (1080p, 720p), WebM, M4A
+              </p>
+            </div>
+
+            <!-- Real-time Download Progress Indicator -->
+            <div id="downloadProgressBox"
+              class="hidden space-y-2.5 p-3 rounded-xl bg-[#0d1117] border border-[#30363d]">
+              <div class="flex items-center justify-between text-xs font-mono">
+                <span id="downloadStageText" class="text-cyan-400 font-semibold">Starting download...</span>
+                <span id="downloadStageBadge"
+                  class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold">0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-[#1c2128] rounded-full overflow-hidden">
+                <div id="downloadProgressFill"
+                  class="h-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-200"
+                  style="width: 0%"></div>
+              </div>
+              <div id="downloadStatsRow"
+                class="flex flex-wrap items-center justify-between text-[11px] font-mono text-slate-400">
+                <span id="downloadSpeedText">Speed: --</span>
+                <span id="downloadEtaText">ETA: --</span>
+              </div>
+            </div>
+
+            <!-- Primary Download Button -->
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" id="downloadVideoBtn"
+                class="w-full sm:w-auto px-6 py-3 rounded-xl font-semibold text-sm text-white bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span id="downloadVideoBtnLabel">Download 1080p Full HD (MP4)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Whole Playlist / Targeted Selection Queue Card -->
+      <div id="playlistQueueCard" class="hidden pt-4 border-t border-[#30363d] space-y-4">
+        <div class="bg-[#0d1117] p-4 sm:p-5 rounded-2xl border border-[#30363d] space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2">
+                <span id="playlistModeBadge"
+                  class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  Playlist Queue
+                </span>
+                <span id="playlistCounterBadge" class="text-xs font-mono text-cyan-400 font-semibold">0 / 0</span>
+              </div>
+              <h3 id="playlistTitleHeading" class="font-bold text-base sm:text-lg text-white truncate">
+                Loading playlist...
+              </h3>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="playlistSelectionControls" class="hidden flex flex-wrap items-center gap-2">
+                <button type="button" id="selectAllPlaylistBtn"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#1c2128] hover:bg-[#262c36] text-slate-200 border border-[#30363d] transition">
+                  Select All
+                </button>
+                <button type="button" id="clearPlaylistSelectionBtn"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#1c2128] hover:bg-[#262c36] text-slate-400 hover:text-white border border-[#30363d] transition">
+                  Clear
+                </button>
+                <button type="button" id="downloadSelectedPlaylistBtn"
+                  class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition">
+                  Download Selected (0)
+                </button>
+              </div>
+              <button type="button" id="stopPlaylistBtn"
+                class="hidden px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">
+                Stop Queue
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span id="playlistOverallStage" class="text-slate-300">Preparing playlist...</span>
+              <span id="playlistOverallPercent" class="text-emerald-400 font-bold">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-[#1c2128] rounded-full overflow-hidden">
+              <div id="playlistOverallFill"
+                class="h-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-300"
+                style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="playlistItemsContainer" class="max-h-80 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Local Archive History Section -->
+    <section class="bg-[#161b22] rounded-2xl border border-[#30363d] p-5 sm:p-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Local Archive History</span>
+            <span id="historyCountBadge"
+              class="text-xs font-mono px-2 py-0.5 rounded-full bg-[#0d1117] border border-[#30363d] text-slate-300">0</span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Saved locally in your browser (<code class="font-mono text-slate-300">localStorage</code>) for quick
+            re-archiving.
+          </p>
+        </div>
+
+        <button type="button" id="clearHistoryBtn"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 transition">
+          Clear History
+        </button>
+      </div>
+
+      <div id="historyListContainer" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-[#30363d] py-6 text-center text-xs text-slate-500 px-4">
+    <p>CreatorVault — Personal Creator Video Archiver. Runs 100% locally on your machine with Flask + yt-dlp.</p>
+  </footer>
+
+  <!-- MODAL 1: 1-Click Windows Setup Kit Drawer / Modal -->
+  <div id="setupKitModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-[#161b22] border border-[#30363d] rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden my-8">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-[#30363d] flex items-center justify-between bg-[#1c2128]">
+        <div class="flex items-center gap-3">
+          <div
+            class="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center font-mono font-bold text-sm">
+            &gt;_
+          </div>
+          <div>
+            <h3 class="font-bold text-base text-white">1-Click Windows Setup Kit (Real Video Engine)</h3>
+            <p class="text-xs text-slate-400">Download both files into the same folder, then double-click <code
+                class="text-cyan-400">Start_CreatorVault.bat</code></p>
+          </div>
+        </div>
+        <button id="closeSetupModalBtn"
+          class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#30363d] transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+
+        <!-- Two 1-Click File Download Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- File A: server.py -->
+          <div class="p-4 rounded-xl bg-[#0d1117] border border-[#30363d] flex flex-col justify-between space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono font-bold text-cyan-400">FILE 1 OF 2</span>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300">Python
+                  Backend</span>
+              </div>
+              <h4 class="font-bold text-base text-white font-mono">server.py</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                Local Flask + <code class="text-slate-300">yt-dlp</code> API server with <code
+                  class="text-slate-300">/health</code>, <code class="text-slate-300">/info</code>, and <code
+                  class="text-slate-300">/download</code>. Saves copies to <code
+                  class="text-slate-300">CreatorVault_Downloads</code> and streams real MP4/MP3 files to your browser.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="downloadServerPyBtn"
+                class="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>Download server.py</span>
+              </button>
+              <button type="button" id="copyServerPyBtn"
+                class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-[#1c2128] hover:bg-[#262c36] text-slate-200 border border-[#30363d] transition">
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <!-- File B: Start_CreatorVault.bat -->
+          <div class="p-4 rounded-xl bg-[#0d1117] border border-[#30363d] flex flex-col justify-between space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono font-bold text-emerald-400">FILE 2 OF 2</span>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">Windows
+                  Launcher</span>
+              </div>
+              <h4 class="font-bold text-base text-white font-mono">Start_CreatorVault.bat</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                1-click Windows batch script: verifies Python, automatically installs/upgrades <code
+                  class="text-slate-300">flask flask-cors yt-dlp</code>, and launches <code
+                  class="text-slate-300">server.py</code> on port 5000.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="downloadBatBtn"
+                class="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>Download .bat Launcher</span>
+              </button>
+              <button type="button" id="copyBatBtn"
+                class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-[#1c2128] hover:bg-[#262c36] text-slate-200 border border-[#30363d] transition">
+                Copy
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick 3-Step Guide -->
+        <div class="p-4 rounded-xl bg-[#1c2128] border border-[#30363d] space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-400">How to Start in 3 Easy Steps</h4>
+          <ol class="list-decimal list-inside text-xs text-slate-300 space-y-1.5 leading-relaxed">
+            <li>Click <strong>Download server.py</strong> and <strong>Download .bat Launcher</strong> above (both save
+              to your <code class="font-mono text-white">Downloads</code> folder).</li>
+            <li>Open your <code class="font-mono text-white">Downloads</code> folder and double-click <code
+                class="font-mono text-emerald-400">Start_CreatorVault.bat</code>.</li>
+            <li>Watch the top bar of this page automatically switch to <span class="text-emerald-400 font-semibold">●
+                Local Engine Connected (Real Video Mode)</span>!</li>
+          </ol>
+        </div>
+
+        <!-- Code Preview Tabs -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <button type="button" id="tabServerPyBtn"
+                class="px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-indigo-600 text-white">
+                server.py
+              </button>
+              <button type="button" id="tabBatBtn"
+                class="px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-[#0d1117] text-slate-400 hover:text-white border border-[#30363d]">
+                Start_CreatorVault.bat
+              </button>
+            </div>
+            <span class="text-[11px] font-mono text-slate-500">Ready-to-run source</span>
+          </div>
+          <pre
+            class="p-4 rounded-xl bg-[#0d1117] border border-[#30363d] text-xs font-mono text-slate-200 overflow-x-auto max-h-60 leading-relaxed"><code id="codePreviewDisplay"></code></pre>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Friendly Offline Interception Modal (Triggered when user clicks Download while Local Engine is Offline) -->
+  <div id="offlineInterceptModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-[#161b22] border border-[#30363d] rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#30363d] flex items-center justify-between bg-[#1c2128]">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <h3 class="font-bold text-base text-white">Local Video Engine is Offline</h3>
+        </div>
+        <button id="closeOfflineModalBtn"
+          class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#30363d] transition">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          Your local Python server (<code class="font-mono text-cyan-400">server.py</code>) is currently stopped (for example, after a PC restart or closing its window).
+        </p>
+        <div class="p-4 rounded-xl bg-[#0d1117] border border-[#30363d] space-y-2 text-xs text-slate-300">
+          <p class="font-semibold text-white">How to fix in 2 seconds:</p>
+          <ol class="list-decimal list-inside space-y-1">
+            <li>Double-click <code class="font-mono text-emerald-400">Start_CreatorVault.bat</code> (or <code class="font-mono text-cyan-400">Start_Background.vbs</code>) in your folder.</li>
+            <li>To never see this again after PC restarts, run <code class="font-mono text-indigo-300">Enable_AutoStart.bat</code> once.</li>
+          </ol>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" id="retryConnectionModalBtn"
+            class="px-4 py-3 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center justify-center gap-2">
+            <span>Retry Connection Now</span>
+          </button>
+          <button type="button" id="openFullSetupFromOfflineBtn"
+            class="px-4 py-3 rounded-xl text-xs font-semibold bg-[#1c2128] hover:bg-[#262c36] text-slate-200 border border-[#30363d] transition flex items-center justify-center gap-2">
+            <span>View Setup Files</span>
+          </button>
+        </div>
+
+        <!-- Hidden legacy IDs kept for compatibility -->
+        <button type="button" id="modalQuickDownloadPyBtn" class="hidden"></button>
+        <button type="button" id="modalQuickDownloadBatBtn" class="hidden"></button>
+        <button type="button" id="runTestSimulationBtn" class="hidden"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    (function () {
+      // =========================================================================
+      // 1. EMBEDDED WINDOWS SETUP KIT FILES (server.py & Start_CreatorVault.bat)
+      // =========================================================================
+      const SERVER_PY_CONTENT = `import os
+import re
+import glob
+from flask import Flask, request, jsonify, send_file
+from flask_cors import CORS
+import yt_dlp
+
+app = Flask(__name__)
+CORS(app, expose_headers=["Content-Disposition"])
+
+DOWNLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "CreatorVault_Downloads")
+os.makedirs(DOWNLOAD_DIR, exist_ok=True)
+
+
+def sanitize_filename(name: str) -> str:
+    cleaned = re.sub(r'[\\\\/*?:"<>|]', "", name or "creator_video")
+    return cleaned.strip()[:120] or "creator_video"
+
+
+def has_ffmpeg() -> bool:
+    from shutil import which
+    return which("ffmpeg") is not None
+
+
+@app.route("/health", methods=["GET"])
+def health():
+    return jsonify({
+        "status": "online",
+        "engine": "CreatorVault Flask + yt-dlp",
+        "ffmpeg_available": has_ffmpeg(),
+        "download_dir": DOWNLOAD_DIR
+    })
+
+
+@app.route("/info", methods=["POST"])
+def video_info():
+    data = request.get_json(force=True) or {}
+    url = (data.get("url") or "").strip()
+    if not url:
+        return jsonify({"error": "Please provide a valid video URL."}), 400
+
+    ydl_opts = {
+        "quiet": True,
+        "no_warnings": True,
+        "skip_download": True,
+        "noplaylist": True,
+    }
+
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            formats = info.get("formats") or []
+            resolutions = sorted(
+                {f"{f.get('height')}p" for f in formats if f.get("height")},
+                key=lambda x: int(x.replace("p", "")),
+                reverse=True
+            )
+            return jsonify({
+                "title": info.get("title") or "Untitled Creator Video",
+                "uploader": info.get("uploader") or info.get("channel") or "@Creator",
+                "thumbnail": info.get("thumbnail") or "",
+                "duration": info.get("duration_string") or "00:00",
+                "platform": info.get("extractor_key") or "Video",
+                "available_resolutions": resolutions[:6]
+            })
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 500
+
+
+@app.route("/download", methods=["POST"])
+def download_video():
+    data = request.get_json(force=True) or {}
+    url = (data.get("url") or "").strip()
+    quality = (data.get("quality") or "1080p").lower()
+    confirmed = bool(data.get("confirmed_ownership", False))
+
+    if not confirmed:
+        return jsonify({"error": "Creator ownership confirmation is required."}), 403
+    if not url:
+        return jsonify({"error": "Video URL is required."}), 400
+
+    ffmpeg_installed = has_ffmpeg()
+
+    # Select yt-dlp format string with automatic single-file MP4 fallback when FFmpeg is absent
+    if quality == "audio":
+        fmt = "bestaudio/best"
+    elif quality == "720p":
+        fmt = (
+            "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best[height<=720]/best"
+            if ffmpeg_installed
+            else "best[height<=720][ext=mp4]/best[ext=mp4]/best"
+        )
+    elif quality == "4k":
+        fmt = (
+            "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best"
+            if ffmpeg_installed
+            else "best[ext=mp4]/best"
+        )
+    else:  # Default 1080p
+        fmt = (
+            "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best[height<=1080]/best"
+            if ffmpeg_installed
+            else "best[height<=1080][ext=mp4]/best[ext=mp4]/best"
+        )
+
+    out_template = os.path.join(DOWNLOAD_DIR, "%(title).100s [%(id)s].%(ext)s")
+    ydl_opts = {
+        "format": fmt,
+        "outtmpl": out_template,
+        "noplaylist": True,
+        "quiet": True,
+        "no_warnings": True,
+    }
+
+    if ffmpeg_installed:
+        if quality == "audio":
+            ydl_opts["postprocessors"] = [{
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": "mp3",
+                "preferredquality": "320",
+            }]
+        else:
+            ydl_opts["merge_output_format"] = "mp4"
+
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            prepared = ydl.prepare_filename(info)
+            base, _ = os.path.splitext(prepared)
+
+            if quality == "audio" and ffmpeg_installed and os.path.exists(base + ".mp3"):
+                final_path = base + ".mp3"
+            elif os.path.exists(base + ".mp4"):
+                final_path = base + ".mp4"
+            elif os.path.exists(prepared):
+                final_path = prepared
+            else:
+                matches = sorted(glob.glob(base + ".*"), key=os.path.getmtime, reverse=True)
+                if not matches:
+                    return jsonify({"error": "Downloaded file could not be located."}), 500
+                final_path = matches[0]
+
+            download_name = os.path.basename(final_path)
+            return send_file(final_path, as_attachment=True, download_name=download_name)
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 500
+
+
+if __name__ == "__main__":
+    print("============================================================")
+    print(" CreatorVault Local Video Engine is RUNNING!")
+    print(" Endpoint : http://127.0.0.1:5000")
+    print(f" Saves to : {DOWNLOAD_DIR}")
+    print(f" FFmpeg   : {'Detected (Full 1080p/4K Merge + MP3)' if has_ffmpeg() else 'Not found (Using Single-File MP4 Fallback)'}")
+    print("============================================================")
+    app.run(host="127.0.0.1", port=5000, debug=False)
+`;
+
+      const START_BAT_CONTENT = `@echo off
+title CreatorVault - Local Video Engine
+color 0B
+echo ============================================================
+echo   CreatorVault - Personal Social Media Video Archiver
+echo ============================================================
+echo.
+
+:: 1. Check if Python is installed
+python --version >nul 2>&1
+if %errorlevel% neq 0 (
+    color 0C
+    echo [ERROR] Python was not found on your system PATH!
+    echo Please install Python 3.9+ from https://www.python.org/downloads/
+    echo IMPORTANT: Check "Add Python to PATH" during installation.
+    echo.
+    pause
+    exit /b 1
+)
+
+:: 2. Verify server.py exists in the same folder
+if not exist "%~dp0server.py" (
+    color 0C
+    echo [ERROR] server.py was not found in: %~dp0
+    echo Please download both server.py and Start_CreatorVault.bat into the same folder.
+    echo.
+    pause
+    exit /b 1
+)
+
+:: 3. Install / Upgrade required Python packages
+echo [1/2] Installing / updating Flask, Flask-CORS, and yt-dlp...
+python -m pip install --upgrade flask flask-cors yt-dlp
+if %errorlevel% neq 0 (
+    color 0E
+    echo [WARNING] Package update had an issue. Attempting to start server anyway...
+)
+
+echo.
+echo [2/2] Starting CreatorVault Local Engine on http://127.0.0.1:5000 ...
+echo Keep this window open while downloading videos in your browser.
+echo.
+python "%~dp0server.py"
+pause
+`;
+
+      // =========================================================================
+      // 2. APPLICATION STATE & STORAGE KEYS
+      // =========================================================================
+      const HISTORY_KEY = 'creatorvault_history_v2';
+      const BACKEND_URL_KEY = 'creatorvault_backend_url_v2';
+      const APP_CONFIG = window.CREATORVAULT_CONFIG || {};
+
+      function isLocalHostname(hostname) {
+        return !hostname || hostname === 'localhost' || hostname === '127.0.0.1';
+      }
+
+      function resolveDefaultBackendUrl() {
+        const configured = (APP_CONFIG.API_BASE_URL || '').trim().replace(/\/+$/, '');
+        if (configured) return configured;
+        if (window.location.protocol.startsWith('http')) {
+          return window.location.origin.replace(/\/+$/, '');
+        }
+        return (APP_CONFIG.LOCAL_FALLBACK_URL || 'http://127.0.0.1:5000').replace(/\/+$/, '');
+      }
+
+      function resolveInitialBackendUrl() {
+        const defaultUrl = resolveDefaultBackendUrl();
+        const saved = (localStorage.getItem(BACKEND_URL_KEY) || '').trim().replace(/\/+$/, '');
+        // Ignore stale localhost override when deployed on a public HTTPS domain
+        if (saved) {
+          const isPublicSite = window.location.protocol.startsWith('http') && !isLocalHostname(window.location.hostname);
+          const savedIsLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(saved);
+          if (isPublicSite && savedIsLocal && !isLocalHostname(new URL(defaultUrl).hostname)) {
+            return defaultUrl;
+          }
+          return saved;
+        }
+        return defaultUrl;
+      }
+
+      function isRemoteBackend(url = state.backendUrl) {
+        try {
+          const u = new URL(url);
+          return !isLocalHostname(u.hostname);
+        } catch (_) {
+          return false;
+        }
+      }
+
+      const state = {
+        backendUrl: resolveInitialBackendUrl(),
+        isConnected: false,
+        hasCheckedHealthOnce: false,
+        engineDetails: null,
+        selectedQuality: {
+          code: '1080p',
+          label: '1080p Full HD (MP4)',
+          ext: 'mp4'
+        },
+        currentVideo: null,
+        downloadMode: 'single', // 'single' | 'playlist_auto' | 'playlist_select'
+        playlistData: null,
+        playlistStopRequested: false,
+        isFetching: false,
+        isDownloading: false
+      };
+
+      // =========================================================================
+      // 3. DOM REFERENCES
+      // =========================================================================
+      const engineStatusPill = document.getElementById('engineStatusPill');
+      const engineStatusDot = document.getElementById('engineStatusDot');
+      const engineStatusLabel = document.getElementById('engineStatusLabel');
+      const manualReconnectBtn = document.getElementById('manualReconnectBtn');
+      const reconnectIcon = document.getElementById('reconnectIcon');
+      const offlineBanner = document.getElementById('offlineBanner');
+
+      // Settings Popover
+      const settingsPopoverBtn = document.getElementById('settingsPopoverBtn');
+      const settingsPopover = document.getElementById('settingsPopover');
+      const backendUrlInput = document.getElementById('backendUrlInput');
+      const saveBackendUrlBtn = document.getElementById('saveBackendUrlBtn');
+      const resetDefaultUrlBtn = document.getElementById('resetDefaultUrlBtn');
+
+      // Workspace Inputs
+      const videoUrlInput = document.getElementById('videoUrlInput');
+      const modeSingleBtn = document.getElementById('modeSingleBtn');
+      const modePlaylistAutoBtn = document.getElementById('modePlaylistAutoBtn');
+      const modePlaylistSelectBtn = document.getElementById('modePlaylistSelectBtn');
+      const pasteLinkBtn = document.getElementById('pasteLinkBtn');
+      const clearUrlBtn = document.getElementById('clearUrlBtn');
+      const directDownloadBtn = document.getElementById('directDownloadBtn');
+      const directDownloadBtnLabel = document.getElementById('directDownloadBtnLabel');
+      const detectedPlatformText = document.getElementById('detectedPlatformText');
+      const platformBadges = document.querySelectorAll('.platform-badge');
+
+      // Playlist Queue Card
+      const playlistQueueCard = document.getElementById('playlistQueueCard');
+      const playlistModeBadge = document.getElementById('playlistModeBadge');
+      const playlistCounterBadge = document.getElementById('playlistCounterBadge');
+      const playlistTitleHeading = document.getElementById('playlistTitleHeading');
+      const playlistSelectionControls = document.getElementById('playlistSelectionControls');
+      const selectAllPlaylistBtn = document.getElementById('selectAllPlaylistBtn');
+      const clearPlaylistSelectionBtn = document.getElementById('clearPlaylistSelectionBtn');
+      const downloadSelectedPlaylistBtn = document.getElementById('downloadSelectedPlaylistBtn');
+      const stopPlaylistBtn = document.getElementById('stopPlaylistBtn');
+      const playlistOverallStage = document.getElementById('playlistOverallStage');
+      const playlistOverallPercent = document.getElementById('playlistOverallPercent');
+      const playlistOverallFill = document.getElementById('playlistOverallFill');
+      const playlistItemsContainer = document.getElementById('playlistItemsContainer');
+
+      const qualityCards = document.querySelectorAll('.quality-card');
+
+      // Video Preview Card
+      const videoPreviewCard = document.getElementById('videoPreviewCard');
+      const metaThumbnail = document.getElementById('metaThumbnail');
+      const metaDuration = document.getElementById('metaDuration');
+      const metaPlatformTag = document.getElementById('metaPlatformTag');
+      const metaUploader = document.getElementById('metaUploader');
+      const metaSourceBadge = document.getElementById('metaSourceBadge');
+      const metaTitle = document.getElementById('metaTitle');
+      const metaFormatsSummary = document.getElementById('metaFormatsSummary');
+
+      const downloadProgressBox = document.getElementById('downloadProgressBox');
+      const downloadStageText = document.getElementById('downloadStageText');
+      const downloadStageBadge = document.getElementById('downloadStageBadge');
+      const downloadProgressFill = document.getElementById('downloadProgressFill');
+      const downloadSpeedText = document.getElementById('downloadSpeedText');
+      const downloadEtaText = document.getElementById('downloadEtaText');
+      const downloadVideoBtn = document.getElementById('downloadVideoBtn');
+      const downloadVideoBtnLabel = document.getElementById('downloadVideoBtnLabel');
+
+      // History
+      const historyListContainer = document.getElementById('historyListContainer');
+      const historyCountBadge = document.getElementById('historyCountBadge');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+      // Setup Kit Modal
+      const setupKitModal = document.getElementById('setupKitModal');
+      const openSetupModalBtn = document.getElementById('openSetupModalBtn');
+      const bannerSetupBtn = document.getElementById('bannerSetupBtn');
+      const closeSetupModalBtn = document.getElementById('closeSetupModalBtn');
+      const downloadServerPyBtn = document.getElementById('downloadServerPyBtn');
+      const copyServerPyBtn = document.getElementById('copyServerPyBtn');
+      const downloadBatBtn = document.getElementById('downloadBatBtn');
+      const copyBatBtn = document.getElementById('copyBatBtn');
+      const tabServerPyBtn = document.getElementById('tabServerPyBtn');
+      const tabBatBtn = document.getElementById('tabBatBtn');
+      const codePreviewDisplay = document.getElementById('codePreviewDisplay');
+
+      // Offline Intercept Modal
+      const offlineInterceptModal = document.getElementById('offlineInterceptModal');
+      const closeOfflineModalBtn = document.getElementById('closeOfflineModalBtn');
+      const modalQuickDownloadPyBtn = document.getElementById('modalQuickDownloadPyBtn');
+      const modalQuickDownloadBatBtn = document.getElementById('modalQuickDownloadBatBtn');
+      const openFullSetupFromOfflineBtn = document.getElementById('openFullSetupFromOfflineBtn');
+      const retryConnectionModalBtn = document.getElementById('retryConnectionModalBtn');
+      const runTestSimulationBtn = document.getElementById('runTestSimulationBtn');
+
+      // =========================================================================
+      // 4. UTILITIES (Toast, File Download Helper, Clipboard Copy)
+      // =========================================================================
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const palette = {
+          info: 'bg-[#1c2128] text-slate-100 border-[#30363d]',
+          success: 'bg-emerald-950/95 text-emerald-200 border-emerald-500/40',
+          warning: 'bg-amber-950/95 text-amber-200 border-amber-500/40',
+          error: 'bg-rose-950/95 text-rose-200 border-rose-500/40'
+        };
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${palette[type] || palette.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3600);
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+      }
+
+      function triggerBlobFileDownload(filename, content, mimeType = 'text/plain;charset=utf-8') {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function copyTextToClipboard(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg, 'success');
+        } catch (_) {
+          showToast('Copy failed. Please select text manually.', 'warning');
+        } finally {
+          ta.remove();
+        }
+      }
+
+      // =========================================================================
+      // 5. LIVE BACKEND HEALTH PING (Handles Cloud Cold-Starts & Local Mode)
+      // =========================================================================
+      const offlineBannerText = document.getElementById('offlineBannerText');
+      const offlineModalDesc = document.querySelector('#offlineInterceptModal p');
+
+      async function fetchJsonWithTimeout(url, options = {}, timeoutMs = (APP_CONFIG.API_TIMEOUT_MS || 40000)) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { ...options, signal: controller.signal });
+          let data = null;
+          const contentType = res.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            data = await res.json();
+          } else {
+            const text = await res.text();
+            try { data = JSON.parse(text); } catch (_) { data = { error: text }; }
+          }
+          if (!res.ok) {
+            if (res.status === 429) {
+              throw new Error((data && data.error) || 'Too many requests. Please wait a moment and try again.');
+            }
+            if (res.status === 502 || res.status === 503 || res.status === 504) {
+              throw new Error('Server is waking up or temporarily busy. Please wait 20–30 seconds and retry.');
+            }
+            throw new Error((data && data.error) || `Request failed (${res.status}).`);
+          }
+          return data;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error(
+              isRemoteBackend()
+                ? 'Server took too long to respond (Render free tier may be waking up). Please retry in a few seconds.'
+                : 'Request timed out while waiting for the backend engine.'
+            );
+          }
+          if (err instanceof TypeError) {
+            throw new Error(
+              isRemoteBackend()
+                ? 'Cannot reach backend API. The server may still be waking up or CORS/URL in config.js needs checking.'
+                : 'Cannot reach local engine at ' + state.backendUrl + '. Start server.py or Start_CreatorVault.bat.'
+            );
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function updateOfflineHelpCopy() {
+        const remote = isRemoteBackend();
+        if (offlineBannerText) {
+          offlineBannerText.innerHTML = remote
+            ? '<strong>Backend Server Waking Up or Offline.</strong> Free hosting sleeps after inactivity and can take 30–50 seconds to wake. <button type="button" onclick="document.getElementById(\'manualReconnectBtn\').click()" class="underline text-cyan-300 ml-1">Retry now</button>'
+            : '<strong>Local Engine is Offline.</strong> Double-click <code class="font-mono text-cyan-300">Start_CreatorVault.bat</code> (or <code class="font-mono text-cyan-300">Enable_AutoStart.bat</code>) to enable downloads.';
+        }
+        if (offlineModalDesc) {
+          offlineModalDesc.innerHTML = remote
+            ? 'The cloud video API is currently waking up from sleep (Render free tier takes ~30–50s on the first visit) or unreachable at <code class="font-mono text-cyan-400">' + escapeHtml(state.backendUrl) + '</code>.'
+            : 'Your local Python server (<code class="font-mono text-cyan-400">server.py</code>) is currently stopped (for example, after a PC restart or closing its window).';
+        }
+      }
+
+      function updateConnectionUI(status) {
+        // status: 'online' | 'waking' | 'offline'
+        state.isConnected = status === 'online';
+        updateOfflineHelpCopy();
+
+        if (status === 'online') {
+          engineStatusPill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25';
+          engineStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          engineStatusLabel.textContent = 'Engine Online';
+          offlineBanner.classList.add('hidden');
+          if (offlineInterceptModal) closeOfflineInterceptModal();
+        } else if (status === 'waking') {
+          engineStatusPill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all bg-cyan-500/10 border-cyan-500/35 text-cyan-300 hover:bg-cyan-500/20';
+          engineStatusDot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-pulse';
+          engineStatusLabel.textContent = isRemoteBackend() ? 'Waking Server...' : 'Connecting...';
+          offlineBanner.classList.add('hidden');
+        } else {
+          engineStatusPill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all bg-amber-500/10 border-amber-500/35 text-amber-300 hover:bg-amber-500/20';
+          engineStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          engineStatusLabel.textContent = isRemoteBackend() ? 'Server Waking / Offline' : 'Engine Offline';
+          offlineBanner.classList.remove('hidden');
+        }
+      }
+
+      async function pingBackendHealth(isManual = false) {
+        if (isManual) {
+          reconnectIcon.classList.add('animate-spin');
+        }
+        if (!state.hasCheckedHealthOnce) {
+          updateConnectionUI('waking');
+        }
+        const timeoutMs = isRemoteBackend()
+          ? (APP_CONFIG.HEALTH_TIMEOUT_MS || 12000)
+          : 3000;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+        try {
+          const res = await fetch(`${state.backendUrl}/health`, {
+            method: 'GET',
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+          if (!res.ok) throw new Error('Health check failed');
+          const ct = res.headers.get('content-type') || '';
+          if (!ct.includes('application/json')) throw new Error('Invalid health response');
+          const data = await res.json();
+          if (data.status !== 'online') throw new Error('Engine not ready');
+
+          const wasOffline = !state.isConnected;
+          state.hasCheckedHealthOnce = true;
+          state.engineDetails = data;
+          updateConnectionUI('online');
+          if (wasOffline || isManual) {
+            showToast('Connected to CreatorVault Video Engine!', 'success');
+          }
+        } catch (_) {
+          clearTimeout(timeoutId);
+          state.hasCheckedHealthOnce = true;
+          updateConnectionUI('offline');
+          if (isManual) {
+            showToast(
+              isRemoteBackend()
+                ? 'Backend server is still waking up or unreachable. Try again in 15–30 seconds.'
+                : 'Local Engine not detected on ' + state.backendUrl + '. Run Start_CreatorVault.bat first.',
+              'warning'
+            );
+          }
+        } finally {
+          if (isManual) {
+            setTimeout(() => reconnectIcon.classList.remove('animate-spin'), 400);
+          }
+        }
+      }
+
+      // Start interval ping & initial check
+      const pollMs = APP_CONFIG.HEALTH_POLL_INTERVAL_MS || 8000;
+      backendUrlInput.value = state.backendUrl;
+      pingBackendHealth(false);
+      setInterval(() => pingBackendHealth(false), pollMs);
+
+      manualReconnectBtn.addEventListener('click', () => pingBackendHealth(true));
+      engineStatusPill.addEventListener('click', () => {
+        if (!state.isConnected) {
+          if (isRemoteBackend()) {
+            pingBackendHealth(true);
+          } else {
+            openOfflineInterceptModal();
+          }
+        } else {
+          pingBackendHealth(true);
+        }
+      });
+
+      // Settings Popover Controls
+      settingsPopoverBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        settingsPopover.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!settingsPopover.contains(e.target) && !settingsPopoverBtn.contains(e.target)) {
+          settingsPopover.classList.add('hidden');
+        }
+      });
+
+      saveBackendUrlBtn.addEventListener('click', () => {
+        const cleaned = backendUrlInput.value.trim().replace(/\/+$/, '');
+        if (!cleaned) {
+          showToast('Please enter a valid URL.', 'warning');
+          return;
+        }
+        state.backendUrl = cleaned;
+        localStorage.setItem(BACKEND_URL_KEY, cleaned);
+        settingsPopover.classList.add('hidden');
+        pingBackendHealth(true);
+      });
+
+      resetDefaultUrlBtn.addEventListener('click', () => {
+        const defaultUrl = resolveDefaultBackendUrl();
+        backendUrlInput.value = defaultUrl;
+        state.backendUrl = defaultUrl;
+        localStorage.removeItem(BACKEND_URL_KEY);
+        pingBackendHealth(true);
+      });
+
+      // =========================================================================
+      // 6. PLATFORM AUTO-DETECTION & URL INPUT CONTROLS
+      // =========================================================================
+      const PLATFORM_RULES = [
+        { id: 'youtube', name: 'YouTube', pattern: /(youtube\.com|youtu\.be)/i },
+        { id: 'instagram', name: 'Instagram', pattern: /(instagram\.com|instagr\.am)/i },
+        { id: 'twitter', name: 'X / Twitter', pattern: /(twitter\.com|x\.com)/i },
+        { id: 'tiktok', name: 'TikTok', pattern: /tiktok\.com/i },
+        { id: 'facebook', name: 'Facebook', pattern: /(facebook\.com|fb\.watch)/i }
+      ];
+
+      function detectPlatformFromUrl(url) {
+        const trimmed = url.trim();
+        clearUrlBtn.classList.toggle('hidden', trimmed.length === 0);
+
+        if (!trimmed) {
+          detectedPlatformText.textContent = 'Waiting for URL...';
+          platformBadges.forEach((b) => {
+            b.className = 'platform-badge px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0d1117] text-slate-400 border border-[#30363d] transition-all';
+          });
+          return 'Generic';
+        }
+
+        let matchedId = 'generic';
+        let matchedName = 'Generic';
+
+        for (const rule of PLATFORM_RULES) {
+          if (rule.pattern.test(trimmed)) {
+            matchedId = rule.id;
+            matchedName = rule.name;
+            break;
+          }
+        }
+
+        detectedPlatformText.textContent = `Detected: ${matchedName}`;
+        platformBadges.forEach((b) => {
+          const isMatch = b.dataset.platform === matchedId;
+          b.className = isMatch
+            ? 'platform-badge px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 shadow-sm transition-all'
+            : 'platform-badge px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0d1117] text-slate-500 border border-[#30363d] transition-all';
+        });
+
+        return matchedName;
+      }
+
+      function isLikelyPlaylistUrl(url) {
+        return /([?&]list=|\/playlist\b|\/sets\/|\/album\/)/i.test(url || '');
+      }
+
+      function isPlaylistMode(mode = state.downloadMode) {
+        return mode === 'playlist_auto' || mode === 'playlist_select';
+      }
+
+      function setDownloadMode(mode) {
+        if (mode === 'playlist_auto' || mode === 'playlist_select') {
+          state.downloadMode = mode;
+        } else {
+          state.downloadMode = 'single';
+        }
+        const activeCls = 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition';
+        const idleCls = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+        modeSingleBtn.className = state.downloadMode === 'single' ? activeCls : idleCls;
+        modePlaylistAutoBtn.className = state.downloadMode === 'playlist_auto' ? activeCls : idleCls;
+        modePlaylistSelectBtn.className = state.downloadMode === 'playlist_select' ? activeCls : idleCls;
+        refreshDownloadButtonText();
+      }
+
+      modeSingleBtn.addEventListener('click', () => setDownloadMode('single'));
+      modePlaylistAutoBtn.addEventListener('click', () => setDownloadMode('playlist_auto'));
+      modePlaylistSelectBtn.addEventListener('click', () => setDownloadMode('playlist_select'));
+
+      let autoFetchTimer = null;
+      videoUrlInput.addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        detectPlatformFromUrl(val);
+        if (isLikelyPlaylistUrl(val) && !isPlaylistMode()) {
+          setDownloadMode('playlist_auto');
+        }
+        clearTimeout(autoFetchTimer);
+        if (val && state.isConnected && state.downloadMode === 'single') {
+          try {
+            new URL(val);
+            autoFetchTimer = setTimeout(() => {
+              if (!state.isDownloading) fetchVideoMetadataSilent(val);
+            }, 450);
+          } catch (_) { }
+        }
+      });
+
+      // Automatic action right after pasting a link:
+      // - Whole Playlist (Auto): starts downloading all videos one-by-one immediately
+      // - Select Playlist Videos: loads playlist checklist automatically so user can pick targets
+      videoUrlInput.addEventListener('paste', () => {
+        setTimeout(() => {
+          const val = videoUrlInput.value.trim();
+          if (!val || state.isDownloading) return;
+          detectPlatformFromUrl(val);
+          if (isLikelyPlaylistUrl(val) && !isPlaylistMode()) {
+            setDownloadMode('playlist_auto');
+          }
+          if (isPlaylistMode() || isLikelyPlaylistUrl(val)) {
+            startDirectDownload();
+          }
+        }, 60);
+      });
+
+      videoUrlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          startDirectDownload();
+        }
+      });
+
+      clearUrlBtn.addEventListener('click', () => {
+        videoUrlInput.value = '';
+        detectPlatformFromUrl('');
+        videoPreviewCard.classList.add('hidden');
+        playlistQueueCard.classList.add('hidden');
+        state.currentVideo = null;
+        state.playlistData = null;
+        videoUrlInput.focus();
+      });
+
+      pasteLinkBtn.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const clipText = (await navigator.clipboard.readText() || '').trim();
+            if (clipText) {
+              videoUrlInput.value = clipText;
+              detectPlatformFromUrl(clipText);
+              if (isLikelyPlaylistUrl(clipText) && !isPlaylistMode()) {
+                setDownloadMode('playlist_auto');
+              }
+              await startDirectDownload();
+              return;
+            }
+          }
+          videoUrlInput.focus();
+          showToast('Press Ctrl+V to paste your link.', 'info');
+        } catch (_) {
+          videoUrlInput.focus();
+          showToast('Browser blocked clipboard read — paste with Ctrl+V.', 'warning');
+        }
+      });
+
+      // =========================================================================
+      // 7. QUALITY CARD SELECTION
+      // =========================================================================
+      function refreshDownloadButtonText() {
+        const label = state.selectedQuality.label;
+        const q = state.selectedQuality.code.toUpperCase();
+        if (downloadVideoBtnLabel) downloadVideoBtnLabel.textContent = `Download ${label}`;
+        if (directDownloadBtnLabel) {
+          if (state.downloadMode === 'playlist_auto') {
+            directDownloadBtnLabel.textContent = `Download All (${q})`;
+          } else if (state.downloadMode === 'playlist_select') {
+            directDownloadBtnLabel.textContent = `Load Playlist`;
+          } else {
+            directDownloadBtnLabel.textContent = `Download (${q})`;
+          }
+        }
+      }
+
+      qualityCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          qualityCards.forEach((c) => {
+            c.classList.remove('active', 'border-indigo-500', 'bg-indigo-500/10');
+            c.classList.add('border-[#30363d]', 'bg-[#0d1117]');
+            const badge = c.querySelector('.check-badge');
+            if (badge) {
+              badge.className = 'w-4 h-4 rounded-full border border-slate-600 flex items-center justify-center text-[10px] text-transparent check-badge';
+            }
+          });
+
+          card.classList.add('active', 'border-indigo-500', 'bg-indigo-500/10');
+          card.classList.remove('border-[#30363d]', 'bg-[#0d1117]');
+          const activeBadge = card.querySelector('.check-badge');
+          if (activeBadge) {
+            activeBadge.className = 'w-4 h-4 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px] check-badge';
+          }
+
+          state.selectedQuality = {
+            code: card.dataset.quality,
+            label: card.dataset.label,
+            ext: card.dataset.ext
+          };
+          refreshDownloadButtonText();
+        });
+      });
+
+      // =========================================================================
+      // 8. BACKGROUND METADATA PREVIEW & 1-CLICK DIRECT DOWNLOAD
+      // =========================================================================
+      function applyVideoPreviewUI(video) {
+        metaThumbnail.src = video.thumbnail || `https://placehold.co/640x360/161b22/38bdf8?text=${encodeURIComponent((video.platform || 'Video') + ' Preview')}`;
+        metaDuration.textContent = video.duration || '00:00';
+        metaPlatformTag.textContent = video.platform || 'Video';
+        metaUploader.textContent = video.uploader || '@Creator';
+        metaTitle.textContent = video.title || video.url;
+        videoPreviewCard.classList.remove('hidden');
+      }
+
+      async function fetchVideoMetadataSilent(rawUrl) {
+        if (!state.isConnected || !rawUrl) return;
+        const platformName = detectPlatformFromUrl(rawUrl);
+        try {
+          const data = await fetchJsonWithTimeout(`${state.backendUrl}/info`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: rawUrl })
+          }, 20000);
+          if (videoUrlInput.value.trim() !== rawUrl) return;
+
+          state.currentVideo = {
+            url: rawUrl,
+            title: data.title,
+            uploader: data.uploader,
+            thumbnail: data.thumbnail,
+            duration: data.duration,
+            platform: data.platform || platformName,
+            resolutions: data.available_resolutions || []
+          };
+
+          metaSourceBadge.textContent = 'Live Metadata';
+          metaSourceBadge.className = 'font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          metaFormatsSummary.textContent = data.available_resolutions && data.available_resolutions.length
+            ? `Available: ${data.available_resolutions.join(', ')}`
+            : 'Ready for direct stream extraction';
+          applyVideoPreviewUI(state.currentVideo);
+        } catch (_) { }
+      }
+
+      stopPlaylistBtn.addEventListener('click', () => {
+        state.playlistStopRequested = true;
+        stopPlaylistBtn.disabled = true;
+        stopPlaylistBtn.textContent = 'Stopping...';
+        showToast('Stopping playlist queue after current video...', 'warning');
+      });
+
+      function triggerBrowserSaveUrl(downloadUrl) {
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 2500);
+      }
+
+      async function downloadOneJobAndPoll(url, playlistName = null, itemIndex = null, onProgress = null) {
+        const startData = await fetchJsonWithTimeout(`${state.backendUrl}/start_download`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url,
+            quality: state.selectedQuality.code,
+            playlist_name: playlistName,
+            item_index: itemIndex
+          })
+        });
+
+        const { job_id } = startData;
+        if (!job_id) throw new Error('No job ID returned by server.');
+
+        while (true) {
+          await new Promise((r) => setTimeout(r, 750));
+          const prog = await fetchJsonWithTimeout(`${state.backendUrl}/progress/${job_id}`, {}, 15000);
+
+          if (prog.status === 'error') {
+            throw new Error(prog.error || 'Download failed.');
+          }
+
+          if (onProgress) onProgress(prog);
+
+          if (prog.status === 'completed') {
+            return { job_id, prog };
+          }
+        }
+      }
+
+      function getSelectedPlaylistIndices() {
+        const checks = document.querySelectorAll('.pl-item-checkbox:checked');
+        return Array.from(checks).map((el) => parseInt(el.dataset.idx, 10));
+      }
+
+      function refreshPlaylistSelectionCount() {
+        const count = getSelectedPlaylistIndices().length;
+        const total = state.playlistData ? state.playlistData.entries.length : 0;
+        downloadSelectedPlaylistBtn.textContent = `Download Selected (${count})`;
+        downloadSelectedPlaylistBtn.disabled = count === 0;
+        downloadSelectedPlaylistBtn.classList.toggle('opacity-50', count === 0);
+        if (state.downloadMode === 'playlist_select' && !state.isDownloading) {
+          playlistCounterBadge.textContent = `${count} / ${total} selected`;
+        }
+      }
+
+      selectAllPlaylistBtn.addEventListener('click', () => {
+        document.querySelectorAll('.pl-item-checkbox').forEach((cb) => {
+          cb.checked = true;
+        });
+        refreshPlaylistSelectionCount();
+      });
+
+      clearPlaylistSelectionBtn.addEventListener('click', () => {
+        document.querySelectorAll('.pl-item-checkbox').forEach((cb) => {
+          cb.checked = false;
+        });
+        refreshPlaylistSelectionCount();
+      });
+
+      downloadSelectedPlaylistBtn.addEventListener('click', async () => {
+        if (state.isDownloading || !state.playlistData) return;
+        const indices = getSelectedPlaylistIndices();
+        if (indices.length === 0) {
+          showToast('Please select at least 1 video to download.', 'warning');
+          return;
+        }
+        await downloadPlaylistIndicesSequentially(indices);
+      });
+
+      function renderPlaylistQueueRows(entries, defaultChecked = true) {
+        playlistItemsContainer.innerHTML = entries.map((item, idx) => `
+          <label for="pl-check-${idx}" id="pl-row-${idx}" class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#161b22] border border-[#30363d] hover:border-slate-500 cursor-pointer transition">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <input
+                type="checkbox"
+                id="pl-check-${idx}"
+                data-idx="${idx}"
+                ${defaultChecked ? 'checked' : ''}
+                class="pl-item-checkbox w-4 h-4 rounded border-slate-600 bg-[#0d1117] text-indigo-500 focus:ring-indigo-500 shrink-0 cursor-pointer"
+              />
+              <span class="w-6 h-6 rounded-lg bg-[#0d1117] border border-[#30363d] text-[11px] font-mono text-slate-400 flex items-center justify-center shrink-0">
+                ${idx + 1}
+              </span>
+              ${item.thumbnail ? `<img src="${escapeHtml(item.thumbnail)}" alt="" class="w-14 h-8 rounded object-cover bg-[#0d1117] border border-[#30363d] shrink-0" onerror="this.style.display='none'" />` : ''}
+              <div class="min-w-0 flex-1">
+                <p class="text-xs sm:text-sm font-medium text-slate-100 truncate">${escapeHtml(item.title)}</p>
+                <p class="text-[11px] font-mono text-slate-500 truncate">${escapeHtml(item.duration || 'Video')}</p>
+              </div>
+            </div>
+            <span id="pl-badge-${idx}" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-[#0d1117] text-slate-400 border border-[#30363d] shrink-0">
+              ${defaultChecked ? 'Queued' : 'Pick'}
+            </span>
+          </label>
+        `).join('');
+
+        document.querySelectorAll('.pl-item-checkbox').forEach((cb) => {
+          cb.addEventListener('change', refreshPlaylistSelectionCount);
+        });
+      }
+
+      function updatePlaylistItemStatus(idx, text, tone = 'neutral') {
+        const badge = document.getElementById(`pl-badge-${idx}`);
+        const row = document.getElementById(`pl-row-${idx}`);
+        if (!badge) return;
+        const styles = {
+          neutral: 'bg-[#0d1117] text-slate-400 border-[#30363d]',
+          active: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
+          done: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+          error: 'bg-rose-500/15 text-rose-300 border-rose-500/40'
+        };
+        badge.className = `px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border shrink-0 ${styles[tone] || styles.neutral}`;
+        badge.textContent = text;
+        if (row && tone === 'active') {
+          row.classList.add('border-cyan-500/50');
+          row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        } else if (row) {
+          row.classList.remove('border-cyan-500/50');
+        }
+      }
+
+      async function downloadPlaylistIndicesSequentially(indices) {
+        if (!state.playlistData || indices.length === 0) return;
+
+        state.isDownloading = true;
+        state.playlistStopRequested = false;
+        directDownloadBtn.disabled = true;
+        downloadVideoBtn.disabled = true;
+        playlistSelectionControls.classList.add('hidden');
+        stopPlaylistBtn.classList.remove('hidden');
+        stopPlaylistBtn.disabled = false;
+        stopPlaylistBtn.textContent = 'Stop Queue';
+
+        document.querySelectorAll('.pl-item-checkbox').forEach((cb) => {
+          cb.disabled = true;
+        });
+
+        const { entries, playlistTitle, platform } = state.playlistData;
+        const totalToDownload = indices.length;
+
+        // Mark unselected items as Skipped, selected as Queued
+        const selectedSet = new Set(indices);
+        entries.forEach((_, idx) => {
+          updatePlaylistItemStatus(idx, selectedSet.has(idx) ? 'Queued' : 'Skipped', 'neutral');
+        });
+
+        playlistCounterBadge.textContent = `0 / ${totalToDownload}`;
+        playlistOverallFill.style.width = '0%';
+        playlistOverallPercent.textContent = '0%';
+
+        let completedCount = 0;
+        let failedCount = 0;
+
+        try {
+          for (let step = 0; step < totalToDownload; step++) {
+            const idx = indices[step];
+            if (state.playlistStopRequested) {
+              for (let k = step; k < totalToDownload; k++) {
+                updatePlaylistItemStatus(indices[k], 'Stopped', 'neutral');
+              }
+              break;
+            }
+
+            const entry = entries[idx];
+            updatePlaylistItemStatus(idx, 'Starting...', 'active');
+            playlistOverallStage.textContent = `Downloading ${step + 1} of ${totalToDownload}: ${entry.title}`;
+
+            try {
+              const { job_id, prog } = await downloadOneJobAndPoll(
+                entry.url,
+                playlistTitle,
+                entry.index,
+                (p) => {
+                  const pct = Math.min(Math.max(p.percent || 0, 0), 100);
+                  if (p.status === 'merging') {
+                    updatePlaylistItemStatus(idx, 'Muxing...', 'active');
+                  } else if (p.status === 'downloading') {
+                    updatePlaylistItemStatus(idx, `${pct}%`, 'active');
+                  }
+                  const overallPct = Math.round(((step + pct / 100) / totalToDownload) * 100);
+                  playlistOverallFill.style.width = `${overallPct}%`;
+                  playlistOverallPercent.textContent = `${overallPct}%`;
+                }
+              );
+
+              triggerBrowserSaveUrl(`${state.backendUrl}/get_file/${job_id}`);
+              completedCount += 1;
+              updatePlaylistItemStatus(idx, 'Saved ✓', 'done');
+              playlistCounterBadge.textContent = `${completedCount} / ${totalToDownload}`;
+
+              addHistoryRecord({
+                id: `${Date.now()}_${idx}`,
+                title: prog.title || entry.title,
+                platform: prog.platform || platform || 'Playlist',
+                thumbnail: prog.thumbnail || entry.thumbnail || '',
+                url: entry.url,
+                quality: state.selectedQuality.label,
+                timestamp: new Date().toLocaleString()
+              });
+
+              await new Promise((r) => setTimeout(r, 450));
+            } catch (itemErr) {
+              failedCount += 1;
+              updatePlaylistItemStatus(idx, 'Failed', 'error');
+            }
+          }
+
+          const finalPct = state.playlistStopRequested
+            ? Math.round((completedCount / totalToDownload) * 100)
+            : 100;
+          playlistOverallFill.style.width = `${finalPct}%`;
+          playlistOverallPercent.textContent = `${finalPct}%`;
+          playlistOverallStage.textContent = state.playlistStopRequested
+            ? `Queue stopped. Saved ${completedCount} of ${totalToDownload} videos.`
+            : `All done! Saved ${completedCount} of ${totalToDownload} videos${failedCount ? ` (${failedCount} failed)` : ''}.`;
+
+          showToast(
+            state.playlistStopRequested
+              ? `Playlist stopped (${completedCount}/${totalToDownload} saved).`
+              : `Completed! ${completedCount}/${totalToDownload} videos saved.`,
+            completedCount > 0 ? 'success' : 'warning'
+          );
+        } finally {
+          state.isDownloading = false;
+          directDownloadBtn.disabled = false;
+          downloadVideoBtn.disabled = false;
+          stopPlaylistBtn.classList.add('hidden');
+          stopPlaylistBtn.disabled = false;
+          stopPlaylistBtn.textContent = 'Stop Queue';
+          document.querySelectorAll('.pl-item-checkbox').forEach((cb) => {
+            cb.disabled = false;
+          });
+          if (state.downloadMode === 'playlist_select') {
+            playlistSelectionControls.classList.remove('hidden');
+          }
+        }
+      }
+
+      async function handlePlaylistLoadOrAutoDownload(rawUrl, autoStartAll = true) {
+        state.isDownloading = true;
+        directDownloadBtn.disabled = true;
+        downloadVideoBtn.disabled = true;
+        playlistSelectionControls.classList.add('hidden');
+        stopPlaylistBtn.classList.add('hidden');
+
+        playlistQueueCard.classList.remove('hidden');
+        videoPreviewCard.classList.add('hidden');
+        playlistModeBadge.textContent = autoStartAll ? 'Whole Playlist (Auto)' : 'Select Target Videos';
+        playlistTitleHeading.textContent = 'Scanning playlist videos...';
+        playlistCounterBadge.textContent = '...';
+        playlistOverallStage.textContent = 'Fetching all video links in playlist...';
+        playlistOverallPercent.textContent = '0%';
+        playlistOverallFill.style.width = '0%';
+        playlistItemsContainer.innerHTML = '';
+
+        try {
+          const data = await fetchJsonWithTimeout(`${state.backendUrl}/playlist_info`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: rawUrl })
+          }, 45000);
+
+          const entries = data.entries || [];
+          if (!data.is_playlist && entries.length <= 1) {
+            state.isDownloading = false;
+            directDownloadBtn.disabled = false;
+            downloadVideoBtn.disabled = false;
+            playlistQueueCard.classList.add('hidden');
+            setDownloadMode('single');
+            await startDirectDownload();
+            return;
+          }
+
+          const total = entries.length;
+          const playlistTitle = data.playlist_title || 'Playlist';
+          state.playlistData = {
+            playlistTitle,
+            platform: data.platform || 'Playlist',
+            entries
+          };
+
+          playlistTitleHeading.textContent = playlistTitle;
+
+          if (autoStartAll) {
+            renderPlaylistQueueRows(entries, true);
+            showToast(`Found ${total} videos! Downloading whole playlist automatically...`, 'info');
+            state.isDownloading = false;
+            await downloadPlaylistIndicesSequentially(entries.map((_, idx) => idx));
+          } else {
+            // Manual selection mode: user checks target videos one by one then clicks Download Selected
+            renderPlaylistQueueRows(entries, false);
+            playlistSelectionControls.classList.remove('hidden');
+            playlistOverallStage.textContent = `Loaded ${total} videos — check the videos you want, then click Download Selected.`;
+            refreshPlaylistSelectionCount();
+            state.isDownloading = false;
+            directDownloadBtn.disabled = false;
+            downloadVideoBtn.disabled = false;
+            showToast(`Loaded ${total} videos! Pick your target videos and click Download Selected.`, 'success');
+          }
+        } catch (err) {
+          playlistOverallStage.textContent = 'Error: ' + (err.message || 'Playlist load failed');
+          showToast(err.message || 'Failed to load playlist.', 'error');
+          state.isDownloading = false;
+          directDownloadBtn.disabled = false;
+          downloadVideoBtn.disabled = false;
+        }
+      }
+
+      async function startDirectDownload() {
+        if (state.isDownloading) return;
+
+        const rawUrl = videoUrlInput.value.trim();
+        if (!rawUrl) {
+          showToast('Please paste a video or playlist link first.', 'warning');
+          videoUrlInput.focus();
+          return;
+        }
+
+        try {
+          new URL(rawUrl);
+        } catch (_) {
+          showToast('Please enter a valid URL starting with https://', 'error');
+          return;
+        }
+
+        if (!state.isConnected) {
+          await pingBackendHealth(false);
+          if (!state.isConnected) {
+            openOfflineInterceptModal();
+            return;
+          }
+        }
+
+        if (state.downloadMode === 'playlist_select') {
+          await handlePlaylistLoadOrAutoDownload(rawUrl, false);
+          return;
+        }
+
+        if (state.downloadMode === 'playlist_auto' || /youtube\.com\/playlist\?/i.test(rawUrl)) {
+          if (state.downloadMode !== 'playlist_auto') setDownloadMode('playlist_auto');
+          await handlePlaylistLoadOrAutoDownload(rawUrl, true);
+          return;
+        }
+
+        playlistQueueCard.classList.add('hidden');
+        const platformName = detectPlatformFromUrl(rawUrl);
+        if (!state.currentVideo || state.currentVideo.url !== rawUrl) {
+          state.currentVideo = {
+            url: rawUrl,
+            title: `${platformName} Video`,
+            uploader: '@Creator',
+            thumbnail: '',
+            duration: '--:--',
+            platform: platformName,
+            resolutions: []
+          };
+          metaSourceBadge.textContent = 'Extracting...';
+          metaSourceBadge.className = 'font-mono text-[11px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+          metaFormatsSummary.textContent = rawUrl;
+          applyVideoPreviewUI(state.currentVideo);
+          // Fetch metadata in parallel so title & thumbnail populate automatically
+          fetchVideoMetadataSilent(rawUrl);
+        }
+
+        await executeRealBackendDownload();
+      }
+
+      // =========================================================================
+      // 9. REAL BINARY DOWNLOAD (With Real-Time Job Progress Polling)
+      // =========================================================================
+      async function executeRealBackendDownload() {
+        if (!state.currentVideo) return;
+
+        state.isDownloading = true;
+        directDownloadBtn.disabled = true;
+        downloadVideoBtn.disabled = true;
+        downloadProgressBox.classList.remove('hidden');
+        downloadStageText.textContent = 'Starting download & analyzing streams...';
+        downloadStageBadge.textContent = '0%';
+        downloadProgressFill.style.width = '2%';
+        if (downloadSpeedText) downloadSpeedText.textContent = 'Speed: Connecting...';
+        if (downloadEtaText) downloadEtaText.textContent = 'ETA: Calculating...';
+
+        try {
+          // 1. Kick off background download job on server
+          const { job_id } = await fetchJsonWithTimeout(`${state.backendUrl}/start_download`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              url: state.currentVideo.url,
+              quality: state.selectedQuality.code
+            })
+          });
+          if (!job_id) throw new Error('No job ID returned by server.');
+
+          // 2. Poll for real-time progress until finished
+          let isDone = false;
+          while (!isDone) {
+            await new Promise((r) => setTimeout(r, 750));
+            const prog = await fetchJsonWithTimeout(`${state.backendUrl}/progress/${job_id}`, {}, 15000);
+
+            if (prog.status === 'error') {
+              throw new Error(prog.error || 'Download failed during extraction/processing.');
+            }
+
+            const pct = Math.min(Math.max(prog.percent || 0, 0), 100);
+            downloadProgressFill.style.width = `${pct}%`;
+            downloadStageBadge.textContent = `${pct}%`;
+
+            if (prog.status === 'downloading') {
+              downloadStageText.textContent = prog.stage || `Downloading: ${pct}%`;
+              if (downloadSpeedText) downloadSpeedText.textContent = prog.speed ? `Speed: ${prog.speed}` : 'Speed: --';
+              if (downloadEtaText) downloadEtaText.textContent = prog.eta ? `ETA: ${prog.eta}` : 'ETA: --';
+            } else if (prog.status === 'merging') {
+              downloadStageText.textContent = 'Merging video & audio streams with FFmpeg...';
+              downloadStageBadge.textContent = 'Muxing';
+              if (downloadSpeedText) downloadSpeedText.textContent = 'Processing: FFmpeg muxer';
+              if (downloadEtaText) downloadEtaText.textContent = 'Almost ready...';
+            } else if (prog.status === 'completed') {
+              isDone = true;
+              if (prog.title) {
+                state.currentVideo.title = prog.title;
+                state.currentVideo.thumbnail = prog.thumbnail || state.currentVideo.thumbnail;
+                state.currentVideo.uploader = prog.uploader || state.currentVideo.uploader;
+                state.currentVideo.duration = prog.duration || state.currentVideo.duration;
+                state.currentVideo.platform = prog.platform || state.currentVideo.platform;
+                metaSourceBadge.textContent = 'Completed';
+                metaSourceBadge.className = 'font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                applyVideoPreviewUI(state.currentVideo);
+              }
+              downloadProgressFill.style.width = '100%';
+              downloadStageBadge.textContent = 'Complete';
+              downloadStageText.textContent = 'Transferring file to your browser...';
+              if (downloadSpeedText) downloadSpeedText.textContent = 'Done!';
+              if (downloadEtaText) downloadEtaText.textContent = '';
+            }
+          }
+
+          // 3. Trigger immediate browser download
+          downloadStageText.textContent = 'Saving to your Downloads folder...';
+          const downloadUrl = `${state.backendUrl}/get_file/${job_id}`;
+
+          const a = document.createElement('a');
+          a.href = downloadUrl;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => a.remove(), 2000);
+
+          downloadStageText.textContent = 'Saved to Downloads folder!';
+          downloadStageBadge.textContent = '100%';
+
+          addHistoryRecord({
+            id: Date.now().toString(),
+            title: state.currentVideo.title,
+            platform: state.currentVideo.platform,
+            thumbnail: state.currentVideo.thumbnail,
+            url: state.currentVideo.url,
+            quality: state.selectedQuality.label,
+            timestamp: new Date().toLocaleString()
+          });
+
+          showToast('Video saved successfully!', 'success');
+        } catch (err) {
+          downloadStageText.textContent = 'Error: ' + (err.message || 'Download failed');
+          downloadStageBadge.textContent = 'Failed';
+          if (downloadSpeedText) downloadSpeedText.textContent = 'Stopped';
+          if (downloadEtaText) downloadEtaText.textContent = '';
+          showToast(err.message || 'Download error occurred.', 'error');
+        } finally {
+          state.isDownloading = false;
+          directDownloadBtn.disabled = false;
+          downloadVideoBtn.disabled = false;
+        }
+      }
+
+      function runOptionalTestSimulation() {
+        if (!state.currentVideo) return;
+        downloadProgressBox.classList.remove('hidden');
+        downloadStageText.textContent = 'Simulating UI workflow...';
+        downloadStageBadge.textContent = 'Test Mode';
+        downloadProgressFill.style.width = '100%';
+
+        addHistoryRecord({
+          id: Date.now().toString(),
+          title: `[UI Simulation] ${state.currentVideo.title}`,
+          platform: state.currentVideo.platform,
+          thumbnail: state.currentVideo.thumbnail,
+          url: state.currentVideo.url,
+          quality: state.selectedQuality.label,
+          timestamp: new Date().toLocaleString()
+        });
+        showToast('UI test simulation completed and logged to history.', 'info');
+      }
+
+      directDownloadBtn.addEventListener('click', startDirectDownload);
+      downloadVideoBtn.addEventListener('click', startDirectDownload);
+
+      function sanitizeClientFilename(name) {
+        return (name || 'creator_video').replace(/[^a-z0-9_\-\s]/gi, '').trim().replace(/\s+/g, '_') || 'creator_video';
+      }
+
+      // =========================================================================
+      // 10. MODALS & 1-CLICK WINDOWS SETUP KIT DOWNLOADERS
+      // =========================================================================
+      function openSetupKitModal() {
+        setupKitModal.classList.remove('hidden');
+        setupKitModal.classList.add('flex');
+      }
+
+      function closeSetupKitModal() {
+        setupKitModal.classList.add('hidden');
+        setupKitModal.classList.remove('flex');
+      }
+
+      function openOfflineInterceptModal() {
+        offlineInterceptModal.classList.remove('hidden');
+        offlineInterceptModal.classList.add('flex');
+      }
+
+      function closeOfflineInterceptModal() {
+        offlineInterceptModal.classList.add('hidden');
+        offlineInterceptModal.classList.remove('flex');
+      }
+
+      openSetupModalBtn.addEventListener('click', openSetupKitModal);
+      bannerSetupBtn.addEventListener('click', openSetupKitModal);
+      closeSetupModalBtn.addEventListener('click', closeSetupKitModal);
+      setupKitModal.addEventListener('click', (e) => {
+        if (e.target === setupKitModal) closeSetupKitModal();
+      });
+
+      closeOfflineModalBtn.addEventListener('click', closeOfflineInterceptModal);
+      offlineInterceptModal.addEventListener('click', (e) => {
+        if (e.target === offlineInterceptModal) closeOfflineInterceptModal();
+      });
+
+      openFullSetupFromOfflineBtn.addEventListener('click', () => {
+        closeOfflineInterceptModal();
+        openSetupKitModal();
+      });
+
+      if (retryConnectionModalBtn) {
+        retryConnectionModalBtn.addEventListener('click', async () => {
+          await pingBackendHealth(true);
+        });
+      }
+
+      runTestSimulationBtn.addEventListener('click', () => {
+        closeOfflineInterceptModal();
+        runOptionalTestSimulation();
+      });
+
+      // 1-Click File Downloads
+      function downloadServerPyFile() {
+        triggerBlobFileDownload('server.py', SERVER_PY_CONTENT, 'text/x-python;charset=utf-8');
+        showToast('Downloaded server.py! Now download Start_CreatorVault.bat into the same folder.', 'success');
+      }
+
+      function downloadStartBatFile() {
+        triggerBlobFileDownload('Start_CreatorVault.bat', START_BAT_CONTENT, 'application/x-bat;charset=utf-8');
+        showToast('Downloaded Start_CreatorVault.bat! Double-click it in your Downloads folder to start.', 'success');
+      }
+
+      downloadServerPyBtn.addEventListener('click', downloadServerPyFile);
+      modalQuickDownloadPyBtn.addEventListener('click', downloadServerPyFile);
+
+      downloadBatBtn.addEventListener('click', downloadStartBatFile);
+      modalQuickDownloadBatBtn.addEventListener('click', downloadStartBatFile);
+
+      copyServerPyBtn.addEventListener('click', () => copyTextToClipboard(SERVER_PY_CONTENT, 'server.py copied to clipboard!'));
+      copyBatBtn.addEventListener('click', () => copyTextToClipboard(START_BAT_CONTENT, 'Start_CreatorVault.bat copied to clipboard!'));
+
+      // Code Preview Tabs inside Setup Modal
+      function showCodeTab(which) {
+        if (which === 'py') {
+          codePreviewDisplay.textContent = SERVER_PY_CONTENT;
+          tabServerPyBtn.className = 'px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-indigo-600 text-white';
+          tabBatBtn.className = 'px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-[#0d1117] text-slate-400 hover:text-white border border-[#30363d]';
+        } else {
+          codePreviewDisplay.textContent = START_BAT_CONTENT;
+          tabBatBtn.className = 'px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-emerald-600 text-white';
+          tabServerPyBtn.className = 'px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-[#0d1117] text-slate-400 hover:text-white border border-[#30363d]';
+        }
+      }
+
+      tabServerPyBtn.addEventListener('click', () => showCodeTab('py'));
+      tabBatBtn.addEventListener('click', () => showCodeTab('bat'));
+      showCodeTab('py');
+
+      // =========================================================================
+      // 11. LOCAL ARCHIVE HISTORY (localStorage)
+      // =========================================================================
+      function readHistory() {
+        try {
+          return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function writeHistory(items) {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+        renderHistory();
+      }
+
+      function addHistoryRecord(entry) {
+        const list = readHistory();
+        list.unshift(entry);
+        writeHistory(list.slice(0, 30));
+      }
+
+      clearHistoryBtn.addEventListener('click', () => {
+        if (readHistory().length === 0) {
+          showToast('Archive history is already empty.', 'info');
+          return;
+        }
+        writeHistory([]);
+        showToast('Archive history cleared.', 'info');
+      });
+
+      function renderHistory() {
+        const items = readHistory();
+        historyCountBadge.textContent = items.length;
+
+        if (items.length === 0) {
+          historyListContainer.innerHTML = `
+            <div class="text-center py-10 px-4 rounded-xl border border-dashed border-[#30363d] text-slate-400 space-y-1.5">
+              <p class="text-sm font-semibold text-slate-300">No archived videos yet</p>
+              <p class="text-xs">Downloaded videos will appear here with quick reload links.</p>
+            </div>
+          `;
+          return;
+        }
+
+        historyListContainer.innerHTML = items.map((item) => `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1117] border border-[#30363d]">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <img
+                src="${escapeHtml(item.thumbnail || 'https://placehold.co/160x90/161b22/94a3b8?text=Video')}"
+                alt="Thumbnail"
+                onerror="this.src='https://placehold.co/160x90/161b22/94a3b8?text=Video'"
+                class="w-20 h-12 rounded-lg object-cover bg-[#1c2128] border border-[#30363d] shrink-0"
+              />
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                    ${escapeHtml(item.platform)}
+                  </span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#1c2128] text-cyan-300">
+                    ${escapeHtml(item.quality)}
+                  </span>
+                  <span class="text-[11px] text-slate-500">${escapeHtml(item.timestamp)}</span>
+                </div>
+                <h4 class="font-semibold text-xs sm:text-sm text-white truncate">${escapeHtml(item.title)}</h4>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-reload-url="${escapeHtml(item.url)}"
+                class="reload-url-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1c2128] hover:bg-[#262c36] text-cyan-300 border border-[#30363d] transition"
+              >
+                Reload URL
+              </button>
+              <button
+                type="button"
+                data-remove-id="${escapeHtml(item.id)}"
+                title="Remove entry"
+                class="remove-history-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.reload-url-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const url = btn.dataset.reloadUrl;
+            videoUrlInput.value = url;
+            detectPlatformFromUrl(url);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('URL loaded into workspace.', 'info');
+          });
+        });
+
+        document.querySelectorAll('.remove-history-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.removeId;
+            writeHistory(readHistory().filter((entry) => entry.id !== id));
+          });
+        });
+      }
+
+      // Initialize UI
+      renderHistory();
+      refreshDownloadButtonText();
+    })();
+  </script>
+</body>
+
+</html>
